@@ -18,11 +18,17 @@ main{flex:1;overflow-y:auto;padding:0 0 150px}
 .tabs,.sub{display:flex;gap:18px;overflow-x:auto;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line)}
 .tabs button,.sub button{border:0;background:none;color:#cfd8e3;padding:14px 0 11px;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
 .tabs button.on,.sub button.on{color:var(--gr);border-bottom-color:var(--gr)}
+.quick{display:flex;justify-content:space-around;padding:14px 4px 6px}
+.quick button{background:none;border:0;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+.quick b{display:block;font-size:26px;line-height:1.3}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px}
+.chip{flex:0 0 auto;width:150px;border:0;border-top:3px solid var(--red);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;text-align:left;padding:10px 12px;border-radius:3px;text-transform:uppercase;line-height:1.2;cursor:pointer}
+.chip.on{background:#3a4654;border-top-color:var(--gr)}
 .hd{display:flex;gap:8px;padding:12px 14px 4px;color:var(--mute);font-size:13px}
 .hd span{flex:1}.c{width:58%;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.c i{font-style:normal}
 .match{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .inf{flex:1;min-width:0}
-.lg{font-size:12px;color:var(--gr);margin-bottom:4px}.lg em{font-style:normal;color:var(--mute);margin-left:6px}
+.lg{font-size:12px;color:var(--gr);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg em{font-style:normal;color:var(--mute);margin-left:6px}
 .tm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .odds{width:58%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .o{border:0;background:var(--odd);border-radius:3px;padding:14px 0;text-align:center;cursor:pointer;color:var(--gr);font:inherit;font-weight:700;font-size:16px}
@@ -105,10 +111,13 @@ function go(p){page=p;render();$('main').scrollTop=0;if(p==='ranks'&&sb)loadLb()
 function home(){
  if(loading)return'<div class="empty">Loading matches…</div>';
  if(loadErr)return`<div class="card"><b>Matches unavailable</b><p style="color:var(--mute);margin:6px 0">${loadErr}</p><button class="btn" onclick="load()">Try again</button></div>`;
- const all=upcoming(),comps=['All',...new Set(all.map(m=>m.comp))];
- let h=bonusCard()+'<div class="tabs">'+comps.map((c,i)=>`<button class="${comp===c?'on':''}" onclick="comp=comps_[${i}];render()">${c}</button>`).join('')+'</div>';
- window.comps_=comps;
- const list=all.filter(m=>comp==='All'||m.comp===comp);
+ const all=upcoming(),lg=[...new Set(all.map(m=>m.comp))];
+ const chips=[['All','All football'],['TODAY','Today’s football'],['NEXT3','Football in next 3 hours'],...lg.map(c=>[c,c])];
+ window.chips_=chips;
+ const q='<div class="quick"><button onclick="comp=\'All\';render()"><b>⚽</b>All Sports</button><button onclick="comp=\'NEXT3\';render()"><b>⏱</b>Next 3h</button><button onclick="go(\'code\')"><b>🔗</b>Load Code</button><button onclick="go(\'ranks\')"><b>🏆</b>Ranks</button></div>';
+ let h=bonusCard()+q+'<div class="chips">'+chips.map((c,i)=>`<button class="chip ${comp===c[0]?'on':''}" onclick="comp=chips_[${i}][0];render()">${c[1]}</button>`).join('')+'</div>';
+ const td=ds(new Date());
+ const list=all.filter(m=>comp==='All'||(comp==='TODAY'?ds(new Date(m.t))===td:comp==='NEXT3'?new Date(m.t)-Date.now()<=108e5:m.comp===comp));
  if(!list.length)return h+'<div class="empty">No upcoming matches in this window.</div>';
  h+='<div class="hd"><span></span><div class="c"><i>1</i><i>X</i><i>2</i></div></div>';
  list.forEach(x=>{
@@ -198,5 +207,3 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading)
 </script>
 </body>
 </html>
-
- 
