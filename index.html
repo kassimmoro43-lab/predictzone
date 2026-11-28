@@ -6,43 +6,47 @@
 <title>PredictZone – Free Play</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#eef1f4;--card:#fff;--ink:#1b2430;--mute:#6b7785;--line:#e1e6ec;--brand:#0a9d4a;--hdr:#12202b;--odd:#f2f5f8;--lose:#d6392f;--gold:#f5b301;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0e151c;--card:#17212b;--ink:#e8edf2;--mute:#8a98a6;--line:#263341;--hdr:#0a1118;--odd:#202c38;color-scheme:dark}}
+:root{--bg:#1c232c;--card:#26303c;--ink:#e9eef4;--mute:#8f9eae;--line:#35414f;--brand:#2fa84f;--gr:#6fe27a;--red:#d6322e;--nav:#12171d;--odd:#323e4b;--lose:#ff6b60;--gold:#f5b301;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;max-width:560px;margin:0 auto}
-header{background:var(--hdr);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:18px}.logo b{color:var(--brand)}
-.bal{text-align:right;font-size:12px;color:#9fb0bf}.bal strong{display:block;color:#fff;font-size:16px}
+header{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:22px;font-style:italic;letter-spacing:-.5px}.logo b{color:#ffd9d6}
+.bal{text-align:right;font-size:11px;color:#ffd9d6}.bal strong{display:block;color:#fff;font-size:16px}
 .tag{background:var(--gold);color:#222;font-size:11px;text-align:center;padding:3px;font-weight:600}
-main{flex:1;overflow-y:auto;padding:10px 10px 150px}
-.tabs,.sub{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
-.tabs button,.sub button{border:0;background:var(--card);color:var(--ink);padding:8px 14px;border-radius:20px;font-weight:600;white-space:nowrap;cursor:pointer}
-.tabs button.on,.sub button.on{background:var(--brand);color:#fff}
-.match,.bet,.card{background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:10px}
-.lg{font-size:12px;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:6px}
-.teams{font-weight:600;margin-bottom:8px}
-.odds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.o{border:1px solid var(--line);background:var(--odd);border-radius:6px;padding:7px 4px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
-.o small{display:block;color:var(--mute);font-size:11px}.o b{font-size:15px}
-.o.sel{background:var(--brand);border-color:var(--brand);color:#fff}.o.sel small{color:#d7f5e3}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));background:var(--brand);color:#fff;border:0;border-radius:24px;padding:11px 22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--hdr);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:none;border:0;color:#9fb0bf;padding:12px 0;font-weight:600;font-size:13px;cursor:pointer}
-nav button.on{color:var(--brand)}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
+main{flex:1;overflow-y:auto;padding:0 0 150px}
+.tabs,.sub{display:flex;gap:18px;overflow-x:auto;padding:0 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button,.sub button{border:0;background:none;color:#cfd8e3;padding:14px 0 11px;font-weight:700;font-size:15px;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.on,.sub button.on{color:var(--gr);border-bottom-color:var(--gr)}
+.hd{display:flex;gap:8px;padding:12px 14px 4px;color:var(--mute);font-size:13px}
+.hd span{flex:1}.c{width:58%;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.c i{font-style:normal}
+.match{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.inf{flex:1;min-width:0}
+.lg{font-size:12px;color:var(--gr);margin-bottom:4px}.lg em{font-style:normal;color:var(--mute);margin-left:6px}
+.tm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.odds{width:58%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.o{border:0;background:var(--odd);border-radius:3px;padding:14px 0;text-align:center;cursor:pointer;color:var(--gr);font:inherit;font-weight:700;font-size:16px}
+.o.sel{background:var(--brand);color:#fff}
+.row{display:flex;justify-content:space-between;margin:8px 0}
+.bet,.card{background:var(--card);border-radius:8px;padding:12px;margin:10px 12px}
+.fab{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:72px;height:72px;border-radius:50%;background:var(--brand);color:#fff;border:0;font-weight:800;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
+.fab i{position:absolute;top:-4px;right:-2px;background:#fff;color:#222;border-radius:50%;width:26px;height:26px;font:700 14px/26px system-ui;font-style:normal}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--nav);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:#9aa7b5;padding:8px 0 10px;font-weight:600;font-size:12px;cursor:pointer}
+nav button b{display:block;font-size:22px;line-height:1.2;filter:grayscale(1)}
+nav button.on{color:#fff}nav button.on b{filter:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.open{display:flex}
 .panel{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:85%;overflow-y:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .panel h3{margin-bottom:10px;display:flex;justify-content:space-between}
 .leg{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .leg span{color:var(--mute);font-size:12px;display:block}
 .x{background:none;border:0;color:var(--lose);font-size:18px;cursor:pointer}
-.row{display:flex;justify-content:space-between;margin:8px 0}
 input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--odd);color:var(--ink)}
 .btn{width:100%;padding:13px;border:0;border-radius:8px;background:var(--brand);color:#fff;font-weight:700;font-size:15px;margin-top:10px;cursor:pointer}
 .btn.alt{background:var(--odd);color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.5}
-.st{font-weight:700;font-size:12px}.won{color:var(--brand)}.lost{color:var(--lose)}.open{color:var(--gold)}
+.st{font-weight:700;font-size:12px}.won{color:var(--gr)}.lost{color:var(--lose)}.open{color:var(--gold)}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;display:none;font-size:14px}
 </style>
@@ -67,6 +71,10 @@ const fmt=n=>Number(n).toLocaleString('en-GH',{maximumFractionDigits:2});
 const oi=p=>p==='1'?0:p==='X'?1:2;
 const when=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'});
 const upcoming=()=>M.filter(m=>['TIMED','SCHEDULED'].includes(m.st)&&new Date(m.t)>Date.now()).sort((a,b)=>new Date(a.t)-new Date(b.t));
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function bonusInfo(){const t=ds(new Date());if(S.lastBonus===t)return null;const y=ds(new Date(Date.now()-864e5));const n=S.lastBonus===y?(S.streak||0)+1:1;return{n,amt:100+Math.min(n-1,6)*50}}
+function bonusCard(){const b=bonusInfo();return b?`<div class="card row" style="align-items:center"><span>🎁 Daily bonus<br><small style="color:var(--mute)">Day ${b.n} streak</small></span><button class="btn" style="width:auto;margin:0;padding:10px 16px" onclick="claimBonus()">Claim +${b.amt}</button></div>`:''}
+function claimBonus(){const b=bonusInfo();if(!b)return;S.coins+=b.amt;S.streak=b.n;S.lastBonus=ds(new Date());save();toast('+'+b.amt+' coins! Day '+b.n+' streak');render()}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 async function load(){
  loading=true;loadErr='';render();
@@ -89,8 +97,8 @@ const odd=x=>mt(x.mid).o[oi(x.p)];
 const totalOdds=()=>S.slip.reduce((a,x)=>a*odd(x),1);
 function render(){
  $('bal').textContent=fmt(S.coins);
- const f=$('fab');f.hidden=!S.slip.length||page!=='home';f.textContent='Bet slip ('+S.slip.length+')';
- $('nav').innerHTML=[['home','Matches'],['bets','My Bets'],['code','Codes'],['ranks','Ranks']].map(([k,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+ const f=$('fab'),ok=S.slip.length&&!loading&&S.slip.every(x=>mt(x.mid));f.hidden=!ok||page!=='home';if(ok)f.innerHTML='<i>'+S.slip.length+'</i>'+totalOdds().toFixed(2);
+ $('nav').innerHTML=[['home','🏠','Home'],['bets','🎫','Open Bets'],['code','🔗','Codes'],['ranks','🏆','Ranks']].map(([k,i,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
  $('main').innerHTML=page==='home'?home():page==='bets'?bets():page==='ranks'?ranks():code();
 }
 function go(p){page=p;render();$('main').scrollTop=0;if(p==='ranks'&&sb)loadLb()}
@@ -98,20 +106,21 @@ function home(){
  if(loading)return'<div class="empty">Loading matches…</div>';
  if(loadErr)return`<div class="card"><b>Matches unavailable</b><p style="color:var(--mute);margin:6px 0">${loadErr}</p><button class="btn" onclick="load()">Try again</button></div>`;
  const all=upcoming(),comps=['All',...new Set(all.map(m=>m.comp))];
- let h='<div class="tabs">'+comps.map((c,i)=>`<button class="${comp===c?'on':''}" onclick="comp=comps_[${i}];render()">${c}</button>`).join('')+'</div>';
+ let h=bonusCard()+'<div class="tabs">'+comps.map((c,i)=>`<button class="${comp===c?'on':''}" onclick="comp=comps_[${i}];render()">${c}</button>`).join('')+'</div>';
  window.comps_=comps;
  const list=all.filter(m=>comp==='All'||m.comp===comp);
  if(!list.length)return h+'<div class="empty">No upcoming matches in this window.</div>';
+ h+='<div class="hd"><span></span><div class="c"><i>1</i><i>X</i><i>2</i></div></div>';
  list.forEach(x=>{
-  h+=`<div class="match"><div class="lg"><span>${x.comp}</span><span>${when(x.t)}</span></div><div class="teams">${x.h} vs ${x.a}</div><div class="odds">`;
+  h+=`<div class="match"><div class="inf"><div class="lg">${when(x.t)}<em>${x.comp}</em></div><div class="tm">${x.h}</div><div class="tm">${x.a}</div></div><div class="odds">`;
   ['1','X','2'].forEach(p=>{const on=S.slip.some(z=>z.mid==x.id&&z.p===p);
-   h+=`<button class="o ${on?'sel':''}" onclick="pick(${x.id},'${p}')"><small>${p==='X'?'Draw':p}</small><b>${x.o[oi(p)].toFixed(2)}</b></button>`});
+   h+=`<button class="o ${on?'sel':''}" onclick="pick(${x.id},'${p}')">${x.o[oi(p)].toFixed(2)}</button>`});
   h+='</div></div>'});
  return h+'<p style="color:var(--mute);font-size:12px;text-align:center;padding:6px">Odds are simulated for fun.</p>'}
 function bets(){
  let h='<div class="sub">'+['all','open','won','lost'].map(t=>`<button class="${sub===t?'on':''}" onclick="sub='${t}';render()">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')+'</div>';
  const list=S.bets.filter(b=>sub==='all'||b.st===sub);
- if(!list.length)return h+'<div class="empty">No bets here yet.<br>Pick some odds on Matches to place one.</div>';
+ if(!list.length)return h+'<div class="empty">No bets here yet.<br>Pick some odds on Home to place one.</div>';
  list.forEach(b=>{
   h+=`<div class="bet"><div class="row" style="margin:0 0 6px"><span class="st ${b.st}">${b.st.toUpperCase()}</span><span style="color:var(--mute);font-size:12px">${b.legs.length>1?'Multi':'Single'} · ${b.id}</span></div>`;
   b.legs.forEach(l=>{h+=`<div class="leg"><div>${l.h} vs ${l.a}<span>Pick: ${LB[l.p]} @ ${l.o.toFixed(2)}${l.res?' · Result: '+LB[l.res]:' · Waiting for result'}</span></div></div>`});
@@ -120,7 +129,7 @@ function bets(){
 const mkCode=()=>'PZ'+S.slip.map(x=>x.mid+x.p).join('-');
 function code(){
  return `<div class="card"><b>Load a booking code</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">Paste a friend’s code to fill your bet slip.</p><input id="bc" placeholder="e.g. PZ123456H-123457X"><button class="btn" onclick="loadCode()">Load code</button></div>
- <div class="card"><b>Share your slip</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">${S.slip.length?'Your current picks as a code:':'Add picks on Matches first.'}</p>${S.slip.length?`<input readonly value="${mkCode()}" onclick="this.select()">`:''}</div>
+ <div class="card"><b>Share your slip</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">${S.slip.length?'Your current picks as a code:':'Add picks on Home first.'}</p>${S.slip.length?`<input readonly value="${mkCode()}" onclick="this.select()">`:''}</div>
  <div class="card"><b>Reset game</b><button class="btn alt" onclick="resetAll()">Reset to 1,000 coins</button></div>`}
 function loadCode(){
  const c=($('bc').value||'').toUpperCase().trim();
@@ -178,14 +187,16 @@ function ranks(){
  if(!sb)return'<div class="card"><b>Leaderboard not set up</b><p style="color:var(--mute);margin-top:6px;font-size:13px">Add your Supabase URL and anon key in index.html (see README) to turn on accounts and rankings.</p></div>';
  let h='';
  if(!user)h+=`<div class="card"><b>Join the leaderboard</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">Pick a username and password. Your coins and bets will follow you to any phone.</p><input id="un" placeholder="Username" autocapitalize="none" style="margin-bottom:8px"><input id="pw" type="password" placeholder="Password"><p class="lost" style="font-size:13px;margin-top:6px">${esc(authErr)}</p><button class="btn" onclick="auth('up')">Create account</button><button class="btn alt" onclick="auth('in')">Sign in</button></div>`;
- else h+=`<div class="card row" style="align-items:center;margin:0 0 10px"><span>Signed in as <b>${esc(uname())}</b></span><button class="btn alt" style="width:auto;margin:0;padding:8px 14px" onclick="signOut()">Sign out</button></div>`;
+ else h+=`<div class="card row" style="align-items:center"><span>Signed in as <b>${esc(uname())}</b></span><button class="btn alt" style="width:auto;margin:0;padding:8px 14px" onclick="signOut()">Sign out</button></div>`;
  h+='<div class="card"><b>Top players</b>';
  if(lbBusy)h+='<p class="empty">Loading…</p>';
  else if(!lb.length)h+='<p class="empty">No players yet. Be the first!</p>';
- else lb.forEach((p,i)=>{const me=user&&p.username===uname();h+=`<div class="leg" style="${me?'color:var(--brand);font-weight:700':''}"><div>${i+1}. ${esc(p.username)}</div><div>${fmt(p.coins)}</div></div>`});
+ else lb.forEach((p,i)=>{const me=user&&p.username===uname();h+=`<div class="leg" style="${me?'color:var(--gr);font-weight:700':''}"><div>${i+1}. ${esc(p.username)}</div><div>${fmt(p.coins)}</div></div>`});
  return h+'</div>'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading)load()});
 (async()=>{await initAuth();load()})();
 </script>
 </body>
 </html>
+
+ 
