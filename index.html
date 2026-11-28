@@ -25,14 +25,17 @@ main{flex:1;overflow-y:auto;padding:0 0 150px}
 .chip{flex:0 0 auto;width:150px;border:0;border-top:3px solid var(--red);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;text-align:left;padding:10px 12px;border-radius:3px;text-transform:uppercase;line-height:1.2;cursor:pointer}
 .chip.on{background:#3a4654;border-top-color:var(--gr)}
 .hd{display:flex;gap:8px;padding:12px 14px 4px;color:var(--mute);font-size:13px}
-.hd span{flex:1}.c{width:58%;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.c i{font-style:normal}
+.hd span{flex:1}.c{width:58%;display:grid;grid-template-columns:repeat(var(--n,3),1fr);text-align:center}.c i{font-style:normal}
 .match{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .inf{flex:1;min-width:0}
 .lg{font-size:12px;color:var(--gr);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lg em{font-style:normal;color:var(--mute);margin-left:6px}
 .tm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.odds{width:58%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.odds{width:58%;display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:4px}
 .o{border:0;background:var(--odd);border-radius:3px;padding:14px 0;text-align:center;cursor:pointer;color:var(--gr);font:inherit;font-weight:700;font-size:16px}
 .o.sel{background:var(--brand);color:#fff}
+.live{color:#fff;background:var(--red);font-size:10px;font-weight:800;padding:1px 6px;border-radius:3px;margin-right:6px}
+.scs{width:40px;text-align:right;font-weight:800;font-size:18px;line-height:1.35}
+.sec{padding:14px 14px 4px;font-weight:800;color:var(--mute);text-transform:uppercase;font-size:13px}
 .row{display:flex;justify-content:space-between;margin:8px 0}
 .bet,.card{background:var(--card);border-radius:8px;padding:12px;margin:10px 12px}
 .fab{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:72px;height:72px;border-radius:50%;background:var(--brand);color:#fff;border:0;font-weight:800;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer}
@@ -66,8 +69,9 @@ input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;fon
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSlip()"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const LB={1:'Home',X:'Draw',2:'Away'};
-let M=[],loadErr='',loading=true,comp='All',page='home',sub='all';
+const LB={1:'Home',X:'Draw',2:'Away','1X':'Home or Draw','12':'Home or Away','X2':'Draw or Away',O:'Over 2.5',U:'Under 2.5'};
+const MK={'1X2':['1','X','2'],OU:['O','U'],DC:['1X','12','X2']},MKN={'1X2':'1X2',OU:'Over/Under 2.5',DC:'Double chance'},LBL={'1X2':['1','X','2'],OU:['Over','Under'],DC:['1X','12','X2']};
+let M=[],loadErr='',loading=true,comp='All',page='home',sub='all',mk='1X2';
 let S={coins:1000,slip:[],bets:[]};
 try{const r=localStorage.getItem('pz2');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 let pt;const save=()=>{try{localStorage.setItem('pz2',JSON.stringify(S))}catch(e){}if(sb&&user){clearTimeout(pt);pt=setTimeout(push,1200)}};
@@ -82,30 +86,41 @@ function bonusInfo(){const t=ds(new Date());if(S.lastBonus===t)return null;const
 function bonusCard(){const b=bonusInfo();return b?`<div class="card row" style="align-items:center"><span>🎁 Daily bonus<br><small style="color:var(--mute)">Day ${b.n} streak</small></span><button class="btn" style="width:auto;margin:0;padding:10px 16px" onclick="claimBonus()">Claim +${b.amt}</button></div>`:''}
 function claimBonus(){const b=bonusInfo();if(!b)return;S.coins+=b.amt;S.streak=b.n;S.lastBonus=ds(new Date());save();toast('+'+b.amt+' coins! Day '+b.n+' streak');render()}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
-async function load(){
- loading=true;loadErr='';render();
+async function load(silent){
+ if(!silent){loading=true;loadErr='';render()}
  try{const r=await fetch('/api/matches');const j=await r.json();
   if(!r.ok)throw new Error(j.error||'Could not load matches');
   M=j.matches;S.slip=S.slip.filter(x=>mt(x.mid));autoSettle()}
- catch(e){loadErr=e.message}
+ catch(e){if(!silent)loadErr=e.message}
  loading=false;render()}
 function autoSettle(){
  let n=0;
  S.bets.filter(b=>b.st==='open').forEach(b=>{
-  b.legs.forEach(l=>{const m=mt(l.mid);if(m&&m.w&&!l.res)l.res=m.w});
-  if(b.legs.some(l=>l.res&&l.res!==l.p)){b.st='lost';n++}
-  else if(b.legs.every(l=>l.res===l.p)){b.st='won';S.coins+=b.win;n++;toast('You won '+fmt(b.win)+' coins!')}});
+  b.legs.forEach(l=>{if(l.ok!==undefined)return;const m=mt(l.mid);
+   if(m&&m.st==='FINISHED'&&m.hs!=null&&m.aw!=null){l.ok=judge(l.p,m.hs,m.aw);l.res=m.hs+'-'+m.aw}});
+  if(b.legs.some(l=>l.ok===false)){b.st='lost';n++}
+  else if(b.legs.every(l=>l.ok===true)){b.st='won';S.coins+=b.win;n++;toast('You won '+fmt(b.win)+' coins!')}});
  if(n)save()}
 function pick(id,p){const i=S.slip.findIndex(x=>x.mid==id);
  if(i>=0&&S.slip[i].p===p)S.slip.splice(i,1);else if(i>=0)S.slip[i].p=p;else S.slip.push({mid:id,p});
  save();render()}
-const odd=x=>mt(x.mid).o[oi(x.p)];
+const mx=v=>Math.max(1.05,+v.toFixed(2));
+function od(m,p){
+ if(p==='1'||p==='X'||p==='2')return m.o[oi(p)];
+ const a=1/m.o[0],b=1/m.o[1],c=1/m.o[2],n=a+b+c,q1=a/n,qx=b/n,q2=c/n;
+ if(p==='1X')return mx(.93/(q1+qx));
+ if(p==='12')return mx(.93/(q1+q2));
+ if(p==='X2')return mx(.93/(qx+q2));
+ const po=.42+((m.id*7919)%100)/400;
+ return mx(p==='O'?.93/po:.93/(1-po))}
+const judge=(p,h,a)=>p==='1'?h>a:p==='X'?h===a:p==='2'?h<a:p==='1X'?h>=a:p==='12'?h!==a:p==='X2'?h<=a:p==='O'?h+a>=3:h+a<=2;
+const odd=x=>od(mt(x.mid),x.p);
 const totalOdds=()=>S.slip.reduce((a,x)=>a*odd(x),1);
 function render(){
  $('bal').textContent=fmt(S.coins);
  const f=$('fab'),ok=S.slip.length&&!loading&&S.slip.every(x=>mt(x.mid));f.hidden=!ok||page!=='home';if(ok)f.innerHTML='<i>'+S.slip.length+'</i>'+totalOdds().toFixed(2);
- $('nav').innerHTML=[['home','🏠','Home'],['bets','🎫','Open Bets'],['code','🔗','Codes'],['ranks','🏆','Ranks']].map(([k,i,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
- $('main').innerHTML=page==='home'?home():page==='bets'?bets():page==='ranks'?ranks():code();
+ $('nav').innerHTML=[['home','🏠','Home'],['live','🔴','Live'],['bets','🎫','Open Bets'],['code','🔗','Codes'],['ranks','🏆','Ranks']].map(([k,i,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</button>`).join('');
+ $('main').innerHTML=page==='home'?home():page==='live'?live():page==='bets'?bets():page==='ranks'?ranks():code();
 }
 function go(p){page=p;render();$('main').scrollTop=0;if(p==='ranks'&&sb)loadLb()}
 function home(){
@@ -114,16 +129,18 @@ function home(){
  const all=upcoming(),lg=[...new Set(all.map(m=>m.comp))];
  const chips=[['All','All football'],['TODAY','Today’s football'],['NEXT3','Football in next 3 hours'],...lg.map(c=>[c,c])];
  window.chips_=chips;
- const q='<div class="quick"><button onclick="comp=\'All\';render()"><b>⚽</b>All Sports</button><button onclick="comp=\'NEXT3\';render()"><b>⏱</b>Next 3h</button><button onclick="go(\'code\')"><b>🔗</b>Load Code</button><button onclick="go(\'ranks\')"><b>🏆</b>Ranks</button></div>';
+ const q='<div class="quick"><button onclick="comp=\'All\';render()"><b>⚽</b>All Sports</button><button onclick="go(\'live\')"><b>🔴</b>Live</button><button onclick="go(\'code\')"><b>🔗</b>Load Code</button><button onclick="go(\'ranks\')"><b>🏆</b>Ranks</button></div>';
  let h=bonusCard()+q+'<div class="chips">'+chips.map((c,i)=>`<button class="chip ${comp===c[0]?'on':''}" onclick="comp=chips_[${i}][0];render()">${c[1]}</button>`).join('')+'</div>';
  const td=ds(new Date());
  const list=all.filter(m=>comp==='All'||(comp==='TODAY'?ds(new Date(m.t))===td:comp==='NEXT3'?new Date(m.t)-Date.now()<=108e5:m.comp===comp));
+ h+='<div class="sub">'+Object.keys(MK).map(k=>`<button class="${mk===k?'on':''}" onclick="mk='${k}';render()">${MKN[k]}</button>`).join('')+'</div>';
  if(!list.length)return h+'<div class="empty">No upcoming matches in this window.</div>';
- h+='<div class="hd"><span></span><div class="c"><i>1</i><i>X</i><i>2</i></div></div>';
+ const cols=MK[mk];
+ h+=`<div class="hd"><span></span><div class="c" style="--n:${cols.length}">${LBL[mk].map(t=>`<i>${t}</i>`).join('')}</div></div>`;
  list.forEach(x=>{
-  h+=`<div class="match"><div class="inf"><div class="lg">${when(x.t)}<em>${x.comp}</em></div><div class="tm">${x.h}</div><div class="tm">${x.a}</div></div><div class="odds">`;
-  ['1','X','2'].forEach(p=>{const on=S.slip.some(z=>z.mid==x.id&&z.p===p);
-   h+=`<button class="o ${on?'sel':''}" onclick="pick(${x.id},'${p}')">${x.o[oi(p)].toFixed(2)}</button>`});
+  h+=`<div class="match"><div class="inf"><div class="lg">${when(x.t)}<em>${x.comp}</em></div><div class="tm">${x.h}</div><div class="tm">${x.a}</div></div><div class="odds" style="--n:${cols.length}">`;
+  cols.forEach(p=>{const on=S.slip.some(z=>z.mid==x.id&&z.p===p);
+   h+=`<button class="o ${on?'sel':''}" onclick="pick(${x.id},'${p}')">${od(x,p).toFixed(2)}</button>`});
   h+='</div></div>'});
  return h+'<p style="color:var(--mute);font-size:12px;text-align:center;padding:6px">Odds are simulated for fun.</p>'}
 function bets(){
@@ -132,19 +149,19 @@ function bets(){
  if(!list.length)return h+'<div class="empty">No bets here yet.<br>Pick some odds on Home to place one.</div>';
  list.forEach(b=>{
   h+=`<div class="bet"><div class="row" style="margin:0 0 6px"><span class="st ${b.st}">${b.st.toUpperCase()}</span><span style="color:var(--mute);font-size:12px">${b.legs.length>1?'Multi':'Single'} · ${b.id}</span></div>`;
-  b.legs.forEach(l=>{h+=`<div class="leg"><div>${l.h} vs ${l.a}<span>Pick: ${LB[l.p]} @ ${l.o.toFixed(2)}${l.res?' · Result: '+LB[l.res]:' · Waiting for result'}</span></div></div>`});
+  b.legs.forEach(l=>{h+=`<div class="leg"><div>${l.h} vs ${l.a}<span>Pick: ${LB[l.p]} @ ${l.o.toFixed(2)}${l.res?' · Final: '+l.res+(l.ok===true?' ✓':l.ok===false?' ✗':''):' · Waiting for result'}</span></div></div>`});
   h+=`<div class="row"><span>Stake</span><b>${fmt(b.stake)}</b></div><div class="row" style="margin:0"><span>${b.st==='won'?'Won':'Potential win'}</span><b>${fmt(b.win)}</b></div></div>`});
  return h}
-const mkCode=()=>'PZ'+S.slip.map(x=>x.mid+x.p).join('-');
+const mkCode=()=>'PZ'+S.slip.map(x=>x.mid+'_'+x.p).join('-');
 function code(){
- return `<div class="card"><b>Load a booking code</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">Paste a friend’s code to fill your bet slip.</p><input id="bc" placeholder="e.g. PZ123456H-123457X"><button class="btn" onclick="loadCode()">Load code</button></div>
+ return `<div class="card"><b>Load a booking code</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">Paste a friend’s code to fill your bet slip.</p><input id="bc" placeholder="e.g. PZ123456_1-123457_O"><button class="btn" onclick="loadCode()">Load code</button></div>
  <div class="card"><b>Share your slip</b><p style="color:var(--mute);margin:4px 0 10px;font-size:13px">${S.slip.length?'Your current picks as a code:':'Add picks on Home first.'}</p>${S.slip.length?`<input readonly value="${mkCode()}" onclick="this.select()">`:''}</div>
  <div class="card"><b>Reset game</b><button class="btn alt" onclick="resetAll()">Reset to 1,000 coins</button></div>`}
 function loadCode(){
  const c=($('bc').value||'').toUpperCase().trim();
  if(!c.startsWith('PZ'))return toast('Code must start with PZ');
  const up=upcoming(),out=[];
- c.slice(2).split('-').forEach(s=>{const m=/^(\d+)([1X2])$/.exec(s);if(m&&up.some(x=>x.id==m[1]))out.push({mid:+m[1],p:m[2]})});
+ c.slice(2).split('-').forEach(s=>{const m=/^(\d+)_(1X|12|X2|[1X2OU])$/.exec(s);if(m&&up.some(x=>x.id==m[1]))out.push({mid:+m[1],p:m[2]})});
  if(!out.length)return toast('Those matches are no longer open');
  S.slip=out;save();toast(out.length+' picks loaded');go('home');openSlip()}
 function openSlip(){
@@ -202,6 +219,17 @@ function ranks(){
  else if(!lb.length)h+='<p class="empty">No players yet. Be the first!</p>';
  else lb.forEach((p,i)=>{const me=user&&p.username===uname();h+=`<div class="leg" style="${me?'color:var(--gr);font-weight:700':''}"><div>${i+1}. ${esc(p.username)}</div><div>${fmt(p.coins)}</div></div>`});
  return h+'</div>'}
+function live(){
+ const sc=v=>v==null?0:v;
+ const lv=M.filter(m=>['IN_PLAY','PAUSED'].includes(m.st));
+ const fin=M.filter(m=>m.st==='FINISHED'&&m.hs!=null).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,15);
+ const row=(m,tag)=>`<div class="match"><div class="inf"><div class="lg">${tag}<em>${m.comp}</em></div><div class="tm">${m.h}</div><div class="tm">${m.a}</div></div><div class="scs">${sc(m.hs)}<br>${sc(m.aw)}</div></div>`;
+ let h='<div class="sec">Live now</div>';
+ h+=lv.length?lv.map(m=>row(m,'<span class="live">LIVE</span>')).join(''):'<div class="empty" style="padding:24px">No matches are live right now.</div>';
+ h+='<div class="sec">Recent results</div>';
+ h+=fin.length?fin.map(m=>row(m,when(m.t))).join(''):'<div class="empty" style="padding:24px">No results yet.</div>';
+ return h+'<p style="color:var(--mute);font-size:12px;text-align:center;padding:10px">Scores refresh every minute. Betting closes at kick-off.</p>'}
+setInterval(()=>{if(!document.hidden&&page==='live'&&!loading)load(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading)load()});
 (async()=>{await initAuth();load()})();
 </script>
